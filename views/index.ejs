@@ -117,6 +117,21 @@
         </fieldset>
       </article>
 
+      <!-- v2.15.0 FARE-DEFAULT-001: tarifa para viajes que no son PCA/COM con Amount 0 o vacío -->
+      <article class="date-change fee-default" id="feeDefault">
+        <div class="fee-row">
+          <label class="date-toggle fee-toggle" for="feeToggle">
+            <input type="checkbox" role="switch" id="feeToggle"<%= feeOption.default_enabled ? ' checked' : '' %> />
+            <span data-i18n="fee.toggle"><%= t('fee.toggle') %></span>
+          </label>
+          <input type="text" inputmode="decimal" id="feeValue" value="<%= feeOption.default_value %>" autocomplete="off"
+                 data-min="<%= feeOption.minimum %>" data-max="<%= feeOption.maximum %>" data-decimals="<%= feeOption.max_decimals %>"
+                 aria-label="<%= t('fee.value') %>" data-i18n-aria-label="fee.value" />
+        </div>
+        <p class="fee-hint" data-i18n="fee.hint"><%= t('fee.hint') %></p>
+        <p class="status" id="feeStatus" role="status"></p>
+      </article>
+
       <!-- v2.14.0 UI-LEG-ID-V2-HIDDEN-001: oculto al usuario; la función se conserva (user_interface.leg_id_v2_controls.visible) -->
       <div id="legIdV2Controls"<%= showLegIdV2Controls ? '' : ' hidden' %>>
         <!-- v2.6.0: modo experimental TOBI_INDEPENDENT_LEGS_V2 (solo TOBI Stage) -->

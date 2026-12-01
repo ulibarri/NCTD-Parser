@@ -37,6 +37,7 @@
       el.textContent = t(el.dataset.i18n);
     });
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
     Object.keys(state.messages).forEach(renderMessage);
     renderFileInfo('viajes');
     renderFileInfo('pasajeros');
@@ -68,6 +69,7 @@
         missing: (d.missing || []).join(', '),
         allowed: (d.allowed || []).map((x) => '.' + x).join(', '),
         dates: (d.dates || []).map(fmtDate).join(', '),
+        min: d.min, max: d.max, decimals: d.decimals,
       },
     };
   }
@@ -99,6 +101,12 @@
     const table = new Tabulator(host, {
       height: '100%',
       layout: 'fitData',
+      // Tabulator's autoResize redraws the whole table each time it scrolls
+      // back into view (IntersectionObserver). On macOS Chrome that redraw,
+      // in the middle of a page scroll, pushed the page back down when the
+      // Viajes preview reappeared, so scrolling up never reached the top.
+      // The grids have a fixed height; window resizes are handled below.
+      autoResize: false,
       data: [],
       columns: [],
       nestedFieldSeparator: false,
@@ -131,6 +139,17 @@
     changed: makeGrid('changedGrid'),
     output: makeGrid('outputGrid'),
   };
+
+  // Without autoResize, redraw the visible grids once the window stops resizing.
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      for (const g of Object.values(grids)) {
+        if (g.table.element.offsetParent) g.table.redraw();
+      }
+    }, 150);
+  });
 
   // ---------- uploads ----------
   function renderFileInfo(kind) {
@@ -269,13 +288,42 @@
   $('legIdV2SeqToggle').addEventListener('change', updateSequencePreview);
   $('legIdV2Start').addEventListener('input', updateSequencePreview);
 
+  // v2.15.0 FARE-DEFAULT-001: fee for non PCA/COM trips whose Amount is 0 or empty
+  function feeLimits() {
+    const el = $('feeValue');
+    return { min: Number(el.dataset.min), max: Number(el.dataset.max), decimals: Number(el.dataset.decimals) };
+  }
+  function readFee() {
+    const { min, max, decimals } = feeLimits();
+    const text = $('feeValue').value.trim().replace(/^\$\s*/, '');
+    if (!new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`).test(text)) return null;
+    const n = Number(text);
+    return n >= min && n <= max ? text : null;
+  }
+  function checkFee() {
+    const bad = $('feeToggle').checked && readFee() === null;
+    if (bad) $('feeValue').setAttribute('aria-invalid', 'true');
+    else $('feeValue').removeAttribute('aria-invalid'); // no green check from Pico
+    if (bad) setMessage('feeStatus', 'fee.invalid', feeLimits(), 'error');
+    else setMessage('feeStatus', '', {});
+    return !bad;
+  }
+  $('feeToggle').addEventListener('change', checkFee);
+  $('feeValue').addEventListener('input', () => { if ($('feeValue').getAttribute('aria-invalid') === 'true') checkFee(); });
+  $('feeValue').addEventListener('change', checkFee);
+
   $('processBtn').addEventListener('click', async () => {
+    if (!checkFee()) { $('feeValue').focus(); return; }
     setBusy(true);
     setMessage('processStatus', 's1.processing');
     try {
       const payload = { viajesUploadId: state.viajes.uploadId };
       if (!DB && state.pasajeros) payload.pasajerosUploadId = state.pasajeros.uploadId;
       if ($('dateToggle').checked && state.changedDate) payload.newTripDate = state.changedDate;
+      if ($('feeToggle').checked) {
+        payload.applyDefaultFee = true;
+        payload.defaultFee = readFee();
+      }
       if ($('legIdV2Toggle').checked) payload.legIdV2Mode = true;
       if ($('legIdV2SeqToggle').checked) {
         payload.legIdV2Sequential = true;
@@ -574,6 +622,7 @@
     const dl = document.createElement('dl');
     const items = [
       ['summary.effectiveTripDate', fmtDate(s.effectiveTripDate), s.dateChanged ? t('summary.dateChanged') : ''],
+      ...(s.defaultFee ? [['summary.defaultFee', s.defaultFee.legs, '', { fee: s.defaultFee.value }]] : []),
       ...(s.catalogMode ? [['summary.catalogSource', t('summary.catalogSource.db'), s.catalogTable]] : []),
       ['summary.rowsRead', s.rowsRead],
       ['summary.validRows', s.validRows],
@@ -588,11 +637,11 @@
       ['summary.catalogPhonesMigrated', s.catalogProvided ? s.catalogPhonesMigrated : '—'],
       ...(s.catalogMode ? [] : [['summary.catalogMrnPrefixed', s.catalogProvided ? s.catalogMrnPrefixed : '—']]),
     ];
-    for (const [key, value, note] of items) {
+    for (const [key, value, note, vars] of items) {
       const div = document.createElement('div');
       const dt = document.createElement('dt');
       const dd = document.createElement('dd');
-      dt.textContent = t(key);
+      dt.textContent = t(key, vars);
       dd.textContent = value == null || value === '' ? '—' : value;
       if (note) {
         const small = document.createElement('small');

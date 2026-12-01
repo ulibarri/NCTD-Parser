@@ -136,7 +136,7 @@ function pairGroup(legs) {
  * @param {{y:number,m:number,d:number}|null} [p.overrideDate]
  * @param {{ headers: string[], columns: string[], rows: object[] }|null} [p.catalog] uploaded Pasajeros (passenger catalog)
  */
-async function processViajes({ table, rules, overrideDate = null, catalog = null, legIdV2Mode = false, legIdV2Sequence = null }) {
+async function processViajes({ table, rules, overrideDate = null, catalog = null, legIdV2Mode = false, legIdV2Sequence = null, defaultFee = null }) {
   const fr = rules.field_rules;
   // Exceptions marked "blocking_when_experimental_mode_enabled" (v2.6.0) block only
   // in TOBI_INDEPENDENT_LEGS_V2 mode; otherwise they are reported as warnings.
@@ -282,10 +282,17 @@ async function processViajes({ table, rules, overrideDate = null, catalog = null
     || x.row.rowNumber - y.row.rowNumber);
   const unknownSpaceTypes = new Set();
   const v2Rule = rules.experimental_rules && rules.experimental_rules.leg_id_v2;
+  let feeApplied = 0;
+  const feeRule = rules.field_rules.booking_fare.default_fee_option;
   const destinationRows = legs.map((l) => {
     const base = `${l.baseId}${yyyymmdd(l.date)}${hhmm(l.puTime)}${l.companion ? l.suffix : ''}`;
     const out = mapRow(l, base, l.letter ? base + l.letter : '', rules, unknownSpaceTypes);
     if (v2Rule) out['Leg ID V2'] = legIdV2(out, l.values['Passenger Ty'], v2Rule);
+    // v2.15.0 FARE-DEFAULT-001: optional fee for client legs whose Amount is empty or 5 (0 is kept)
+    if (defaultFee !== null && !l.companion && takesDefaultFee(l.values.Amount, feeRule)) {
+      out['Booking Fare'] = String(defaultFee);
+      feeApplied += 1;
+    }
     Object.defineProperty(out, COMPANION, { value: l.companion });
     out.__row = l.row.rowNumber; // removed below; used for collision reporting
     return out;
@@ -379,6 +386,7 @@ async function processViajes({ table, rules, overrideDate = null, catalog = null
     originalTripDates: originalDates,
     effectiveTripDate: overrideDate ? D.ymdKey(overrideDate) : (originalDates.length === 1 ? originalDates[0] : null),
     dateChanged: Boolean(overrideDate),
+    defaultFee: defaultFee !== null ? { value: defaultFee, legs: feeApplied } : null,
     unknownSpaceTypes: [...unknownSpaceTypes],
     catalogProvided: catalogResult.provided,
     catalogMatched: catalogResult.matched,
@@ -479,6 +487,32 @@ function mapRow(l, vendorId, legId, rules, unknownSpaceTypes) {
   };
 }
 
+/**
+ * v2.15.0 FARE-DEFAULT-001: whether a client leg's Amount takes the fee.
+ * Empty (or not a number) and the amounts in replace_amounts (5) take it;
+ * 0 and any other amount are kept.
+ */
+function takesDefaultFee(amount, rule) {
+  const cleaned = String(amount ?? '').replace(/[$,\s]/g, '').replace(/^USD/i, '');
+  if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return true;
+  return (rule.replace_amounts || []).map(Number).includes(Number(cleaned));
+}
+
+/** v2.15.0 FARE-DEFAULT-001: limits of the optional fee. */
+function feeLimits(rules) {
+  const c = rules.field_rules.booking_fare.default_fee_option;
+  return { min: c.minimum, max: c.maximum, decimals: c.max_decimals };
+}
+
+/** Parses the fee typed by the user ("6", "6.50", "$6"); null when it is not valid. */
+function parseDefaultFee(value, rules) {
+  const { min, max, decimals } = feeLimits(rules);
+  const text = String(value ?? '').trim().replace(/^\$\s*/, '');
+  if (!new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`).test(text)) return null;
+  const n = Number(text);
+  return n >= min && n <= max ? n : null;
+}
+
 /** Validates the start number of LEG-ID-V2-SEQUENTIAL-001; returns it or null. */
 function parseSequenceStart(value, rules) {
   const rule = rules.experimental_rules && rules.experimental_rules.leg_id_v2 && rules.experimental_rules.leg_id_v2.sequential_option;
@@ -490,4 +524,4 @@ function parseSequenceStart(value, rules) {
 }
 
 module.exports = {
-  parseSequenceStart, processViajes, distinctTripDates, applyTripDateOverride, ProcessingError, validateRow, pairGroup, COMPANION };
+  parseSequenceStart, parseDefaultFee, feeLimits, takesDefaultFee, processViajes, distinctTripDates, applyTripDateOverride, ProcessingError, validateRow, pairGroup, COMPANION };

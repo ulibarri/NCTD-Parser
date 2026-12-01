@@ -3,7 +3,7 @@
 const express = require('express');
 const multer = require('multer');
 const { readTable, IngestionError } = require('../parser/ingestion');
-const { processViajes, distinctTripDates, applyTripDateOverride, ProcessingError, parseSequenceStart } = require('../parser/pipeline');
+const { processViajes, distinctTripDates, applyTripDateOverride, ProcessingError, parseSequenceStart, parseDefaultFee, feeLimits } = require('../parser/pipeline');
 const { PASAJEROS_COLUMNS, applyCatalog, keyOf, prefixCatalogRows, mrnPrefixOf } = require('../parser/pasajeros');
 const { withPrefix } = require('../parser/fields');
 const { asTable, diffCatalog } = require('../catalog-store');
@@ -287,7 +287,13 @@ function createApiRouter({ rules, uploads, jobs, catalogStore = null, accessKey 
         if (start === null) return res.status(400).json({ error: 'INVALID_SEQUENCE_START' });
         legIdV2Sequence = { start };
       }
-      const result = await processViajes({ table: viajes.table, rules, overrideDate, catalog: catalogTable, legIdV2Mode: body.legIdV2Mode === true, legIdV2Sequence });
+      // v2.15.0 FARE-DEFAULT-001: only when the user checked the option
+      let defaultFee = null;
+      if (body.applyDefaultFee === true) {
+        defaultFee = parseDefaultFee(body.defaultFee, rules);
+        if (defaultFee === null) return res.status(400).json({ error: 'INVALID_DEFAULT_FEE', details: feeLimits(rules) });
+      }
+      const result = await processViajes({ table: viajes.table, rules, overrideDate, catalog: catalogTable, legIdV2Mode: body.legIdV2Mode === true, legIdV2Sequence, defaultFee });
       const pas = result.catalog;
 
       // output_file_naming: a changed trip date is reflected in the Output and Invalid Trips names.

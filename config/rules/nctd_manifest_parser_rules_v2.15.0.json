@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "specification": {
+    "id": "nctd-manifest-parser",
+    "name": "NCTD Manifest Parser",
+    "organization": "North County Transit District",
+    "version": "2.15.0",
+    "status": "production",
+    "target_runtime": "Node.js",
+    "updated": "2026-12-01",
+    "extends": {
+      "file": "nctd_manifest_parser_rules_v2.14.0.json",
+      "version": "2.14.0",
+      "merge_strategy": "deep_merge_by_key",
+      "rule": "All v2.14.0 rules remain active. This version adds an optional fee for client trips whose Amount is empty or 5."
+    },
+    "description": "v2.15.0 overlay: below Change the trip date, the user can check 'Apply the following fee to all non PCA/COM trips $' (unchecked by default, fee 6 by default and editable). When checked, every client (non PCA/COM) trip whose Amount is empty or 5 gets that fee in Booking Fare; Amount 0 and any other amount are kept. When unchecked, the App works as in v2.14.0.",
+    "changelog": [
+      {
+        "version": "2.15.0",
+        "date": "2026-12-01",
+        "changes": [
+          "FARE-DEFAULT-001: new option after Change the trip date: a switch 'Apply the following fee to all non PCA/COM trips $', unchecked by default, and a fee box with 6 by default that the user can edit (Majo, 2026-11-30).",
+          "When the switch is checked and the user presses Process data, each client trip (not PCA, not COM) gets the fee in Booking Fare when its Amount is empty or 5 (Majo, 2026-12-01). Amount 0 is kept (Booking Fare 0). Any other amount is kept as before. PCA and COM trips are never changed.",
+          "An Amount that is not a number (text) is treated as empty and gets the fee. 5 is compared as a number, so 5, 5.00 and $5 are the same.",
+          "When the switch is unchecked the Output is exactly as in v2.14.0.",
+          "The fee must be a number from 0.01 to 999.99 with at most 2 decimals; otherwise the App does not process and shows INVALID_DEFAULT_FEE.",
+          "The summary shows the fee and how many trips received it.",
+          "Revised in place on 2026-12-01 before its first deploy: the first draft (2026-11-30) applied the fee to Amount 0 or empty and kept 5.",
+          "Added acceptance tests AT-95 to AT-98."
+        ]
+      }
+    ]
+  },
+  "field_rules": {
+    "booking_fare": {
+      "default_fee_option": {
+        "rule_id": "FARE-DEFAULT-001",
+        "label": "Apply the following fee to all non PCA/COM trips $",
+        "default_enabled": false,
+        "default_value": 6,
+        "editable": true,
+        "minimum": 0.01,
+        "maximum": 999.99,
+        "max_decimals": 2,
+        "applies_to": "Client trips only (not PCA, not COM).",
+        "when": "Amount is empty, is not a number, or is one of replace_amounts (5). 5, 5.00 and $5 are the same.",
+        "replace_amounts": [
+          5
+        ],
+        "amount_zero": "Amount 0 is kept: Booking Fare 0.",
+        "other_amounts": "Any other Amount keeps the Booking Fare it gives (as in v2.14.0).",
+        "when_unchecked": "No change: Booking Fare as in v2.14.0.",
+        "invalid_value_error": "INVALID_DEFAULT_FEE",
+        "decided_by": "Majo, 2026-11-30 and 2026-12-01"
+      }
+    }
+  },
+  "acceptance_tests_patch": [
+    {
+      "id": "AT-95",
+      "case": "Fee option checked with 6; client trips with Amount empty, 5, 5.00 and text",
+      "expected": "Booking Fare 6 in all"
+    },
+    {
+      "id": "AT-96",
+      "case": "Fee option checked with 6; client trips with Amount 0 and 12.50; PCA and COM trips with Amount empty and 5",
+      "expected": "0 kept, 12.5 kept; PCA and COM keep the fare from Amount (0 and 5)"
+    },
+    {
+      "id": "AT-97",
+      "case": "Fee option unchecked",
+      "expected": "Output identical to v2.14.0"
+    },
+    {
+      "id": "AT-98",
+      "case": "Fee option checked with an edited value (7.50) and with invalid values (0, abc, 6.555)",
+      "expected": "7.5 applied; invalid values give INVALID_DEFAULT_FEE and no processing"
+    }
+  ],
+  "consistency_contract_patch": {
+    "acceptance_test_id_range": "AT-01..AT-98 with no gaps after applying v2.5.0 to v2.15.0"
+  },
+  "acceptance_test_suite": {
+    "rules_version": "2.15.0",
+    "embedded_acceptance_cases": "AT-01 to AT-98"
+  }
+}

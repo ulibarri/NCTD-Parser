@@ -73,8 +73,8 @@ function catalog(rows, headers = ['First Name', 'Last Name', 'MRN Number', 'Tele
   };
 }
 
-async function run(rows, { overrideDate = null, catalog: cat = null, legIdV2Mode = false, legIdV2Sequence = null } = {}) {
-  return processViajes({ table: table(rows), rules, overrideDate, catalog: cat, legIdV2Mode, legIdV2Sequence });
+async function run(rows, { overrideDate = null, catalog: cat = null, legIdV2Mode = false, legIdV2Sequence = null, defaultFee = null } = {}) {
+  return processViajes({ table: table(rows), rules, overrideDate, catalog: cat, legIdV2Mode, legIdV2Sequence, defaultFee });
 }
 
 module.exports = { rules, row, returnOf, table, catalog, run, BASE };

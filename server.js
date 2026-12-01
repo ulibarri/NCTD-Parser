@@ -49,6 +49,8 @@ function createApp({ rules = loadRules(), catalogStore = storeFromEnv(), accessK
       catalogMode: catalogStore ? catalogStore.kind : 'csv',
       catalogTable: catalogStore ? catalogStore.table : '',
       // v2.14.0 UI-LEG-ID-V2-HIDDEN-001: the switches are hidden, their function stays
+      // v2.15.0 FARE-DEFAULT-001: switch and fee box defaults come from the rules
+      feeOption: rules.field_rules.booking_fare.default_fee_option,
       showLegIdV2Controls: Boolean(rules.user_interface && rules.user_interface.leg_id_v2_controls && rules.user_interface.leg_id_v2_controls.visible),
     });
   });
