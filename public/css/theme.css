@@ -27,6 +27,10 @@
   --app-th-text:     var(--brand-white);
   --app-ok:          #1E7B3C;
   --app-error:       #B42318;
+  /* solid fills with white text (contrast 5:1 or more) */
+  --app-ok-strong:        #15803D;
+  --app-ok-strong-hover:  #116932;
+  --app-error-strong:     #C81E1E;
 
   /* ---- Shape and scale ---- */
   --app-radius-lg:   14px;
@@ -146,15 +150,19 @@ a.secondary[role=button]:hover { background: rgba(1, 92, 171, .08); }
 .downloads .fname { display: block; font-size: .78rem; opacity: .8; }
 /* Output in green and Invalid Trips in red, the colors of the export status */
 .downloads a.dl-ok, .downloads a.dl-error { padding: .6rem 1rem; border-radius: 10px; font-weight: 600; text-decoration: none; }
-.downloads a.dl-ok { color: var(--app-ok); background: rgba(30, 123, 60, .08); border: 1px solid rgba(30, 123, 60, .45); }
-.downloads a.dl-ok:hover, .downloads a.dl-ok:focus-visible { background: rgba(30, 123, 60, .16); color: var(--app-ok); }
+/* solid, more intense green to catch the eye (2026-12-04) */
+.downloads a.dl-ok { color: #fff; background: var(--app-ok-strong); border: 1px solid var(--app-ok-strong); box-shadow: 0 2px 8px rgba(21, 128, 61, .35); }
+.downloads a.dl-ok .fname { opacity: .92; }
+.downloads a.dl-ok:hover, .downloads a.dl-ok:focus-visible { background: var(--app-ok-strong-hover); border-color: var(--app-ok-strong-hover); color: #fff; }
 .downloads a.dl-error { color: var(--app-error); background: rgba(180, 35, 24, .08); border: 1px solid rgba(180, 35, 24, .45); }
 .downloads a.dl-error:hover, .downloads a.dl-error:focus-visible { background: rgba(180, 35, 24, .16); color: var(--app-error); }
 /* summary cards: Valid rows in green, Invalid rows in red */
-.summary dl div.card-ok { border-color: rgba(30, 123, 60, .45); background: rgba(30, 123, 60, .06); }
-.summary dl div.card-ok dt, .summary dl div.card-ok dd { color: var(--app-ok); }
-.summary dl div.card-error { border-color: rgba(180, 35, 24, .45); background: rgba(180, 35, 24, .06); }
-.summary dl div.card-error dt, .summary dl div.card-error dd { color: var(--app-error); }
+/* solid, more intense green and red to catch the eye (2026-12-04) */
+.summary dl div.card-ok { border-color: var(--app-ok-strong); background: var(--app-ok-strong); box-shadow: 0 2px 8px rgba(21, 128, 61, .35); }
+.summary dl div.card-error { border-color: var(--app-error-strong); background: var(--app-error-strong); box-shadow: 0 2px 8px rgba(200, 30, 30, .35); }
+.summary dl div.card-ok dt, .summary dl div.card-ok dd,
+.summary dl div.card-error dt, .summary dl div.card-error dd { color: #fff; }
+.summary dl div.card-ok dt, .summary dl div.card-error dt { font-weight: 600; }
 /* search inside the Passengers grid */
 .grid-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; margin: 0 0 .5rem; }
 .grid-search input[type="search"] { margin: 0; width: 100%; }
