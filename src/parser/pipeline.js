@@ -284,12 +284,14 @@ async function processViajes({ table, rules, overrideDate = null, catalog = null
   const v2Rule = rules.experimental_rules && rules.experimental_rules.leg_id_v2;
   let feeApplied = 0;
   const feeRule = rules.field_rules.booking_fare.default_fee_option;
+  const feeExcluded = feeRule.excluded_passenger_classes || ['PCA', 'COM'];
   const destinationRows = legs.map((l) => {
     const base = `${l.baseId}${yyyymmdd(l.date)}${hhmm(l.puTime)}${l.companion ? l.suffix : ''}`;
     const out = mapRow(l, base, l.letter ? base + l.letter : '', rules, unknownSpaceTypes);
     if (v2Rule) out['Leg ID V2'] = legIdV2(out, l.values['Passenger Ty'], v2Rule);
-    // v2.15.0 FARE-DEFAULT-001: optional fee for client legs whose Amount is empty or 5 (0 is kept)
-    if (defaultFee !== null && !l.companion && takesDefaultFee(l.values.Amount, feeRule)) {
+    // v2.15.0 FARE-DEFAULT-001: optional fee for legs whose Amount is empty or 5 (0 is kept).
+    // v2.16.0 FARE-DEFAULT-002: only PCA is left out; COM and COMP follow CLI.
+    if (defaultFee !== null && !feeExcluded.includes(l.pairClass) && takesDefaultFee(l.values.Amount, feeRule)) {
       out['Booking Fare'] = String(defaultFee);
       feeApplied += 1;
     }

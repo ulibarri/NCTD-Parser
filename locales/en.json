@@ -15,7 +15,7 @@
   "s1.process": "Process data",
   "s1.processing": "Processing…",
   "s1.processed": "Processing finished.",
-  "fee.toggle": "Apply the following fee to all non PCA/COM trips $",
+  "fee.toggle": "Apply the following fee to all non PCA trips $",
   "fee.value": "Fee in dollars",
   "fee.hint": "Only trips whose Amount is empty or 5 change; trips with 0 or another value keep it.",
   "fee.invalid": "Enter a fee from {min} to {max} with at most {decimals} decimals.",

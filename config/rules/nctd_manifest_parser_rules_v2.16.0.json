@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "specification": {
+    "id": "nctd-manifest-parser",
+    "name": "NCTD Manifest Parser",
+    "organization": "North County Transit District",
+    "version": "2.16.0",
+    "status": "production",
+    "target_runtime": "Node.js",
+    "updated": "2026-12-03",
+    "extends": {
+      "file": "nctd_manifest_parser_rules_v2.15.0.json",
+      "version": "2.15.0",
+      "merge_strategy": "deep_merge_by_key",
+      "rule": "All v2.15.0 rules remain active. This version leaves only PCA trips out of the optional fee; COM and COMP trips follow the same logic as CLI."
+    },
+    "description": "v2.16.0 overlay: the option 'Apply the following fee to all non PCA trips $' now applies to CLI, COM and COMP trips (Amount empty or 5 gets the fee, 0 and other amounts are kept). PCA trips are left out and keep the fare from Amount, which is 0 in the manifests received.",
+    "changelog": [
+      {
+        "version": "2.16.0",
+        "date": "2026-12-03",
+        "changes": [
+          "FARE-DEFAULT-002: the fee option leaves out PCA trips only. Trips whose Passenger Ty is COM or COMP follow the same logic as CLI: with the switch on, Amount empty or 5 gets the fee in Booking Fare, Amount 0 and any other amount are kept (Majo, 2026-12-03).",
+          "PCA trips are never changed by the option and keep the Booking Fare from Amount, as before (0 in every PCA trip of the manifests received so far).",
+          "The label is now 'Apply the following fee to all non PCA trips $' (Spanish: 'Aplicar la siguiente tarifa a todos los viajes que no sean PCA $').",
+          "With the switch off, the Output is exactly as in v2.15.0.",
+          "Added acceptance tests AT-99 and AT-100."
+        ]
+      }
+    ]
+  },
+  "field_rules": {
+    "booking_fare": {
+      "default_fee_option": {
+        "rule_id": "FARE-DEFAULT-002",
+        "label": "Apply the following fee to all non PCA trips $",
+        "applies_to": "CLI, COM and COMP trips (every trip that is not PCA).",
+        "excluded_passenger_classes": ["PCA"],
+        "excluded_note": "Compared by passenger class: PCA is left out; COM and COMP (class COM) take the fee like CLI.",
+        "decided_by": "Majo, 2026-11-30, 2026-12-01 and 2026-12-03"
+      }
+    }
+  },
+  "acceptance_tests_patch": [
+    {
+      "id": "AT-99",
+      "case": "Fee option checked with 6; COM and COMP trips with Amount empty and 5, and a COM trip with Amount 0",
+      "expected": "COM and COMP with empty or 5 get 6; COM with 0 keeps 0"
+    },
+    {
+      "id": "AT-100",
+      "case": "Fee option checked with 6; PCA trips with Amount empty, 5 and 0",
+      "expected": "PCA keeps the fare from Amount (0, 5 and 0); not counted in the summary"
+    }
+  ],
+  "consistency_contract_patch": {
+    "acceptance_test_id_range": "AT-01..AT-100 with no gaps after applying v2.5.0 to v2.16.0"
+  },
+  "acceptance_test_suite": {
+    "rules_version": "2.16.0",
+    "embedded_acceptance_cases": "AT-01 to AT-100"
+  }
+}

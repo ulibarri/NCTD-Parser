@@ -15,7 +15,7 @@
   "s1.process": "Procesar la información",
   "s1.processing": "Procesando…",
   "s1.processed": "Procesamiento terminado.",
-  "fee.toggle": "Aplicar la siguiente tarifa a todos los viajes que no sean PCA/COM $",
+  "fee.toggle": "Aplicar la siguiente tarifa a todos los viajes que no sean PCA $",
   "fee.value": "Tarifa en dólares",
   "fee.hint": "Solo cambia los viajes cuyo Amount viene vacío o en 5; los que traen 0 u otro valor lo conservan.",
   "fee.invalid": "Escribe una tarifa de {min} a {max} con máximo {decimals} decimales.",
