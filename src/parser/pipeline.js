@@ -161,8 +161,10 @@ async function processViajes({ table, rules, overrideDate = null, catalog = null
   const valid = [];
   // clean_source_characters (SOURCE-SPECIAL-CHARS-001); row.original is kept for Invalid Trips
   const cleanup = rules.normalization.source_character_cleanup;
-  // remove_client_name_nicknames (CLIENT-NAME-NICKNAME-001, v2.8.1): the nickname goes to Booking Notes
-  const nicknameRule = rules.field_rules.client_name.nickname_removal;
+  // remove_client_name_nicknames (CLIENT-NAME-NICKNAME-001, v2.8.1): the nickname goes to Booking Notes.
+  // Disabled since v2.17.0 (CLIENT-NAME-AS-RECEIVED-001): the name is kept as received.
+  const nr = rules.field_rules.client_name.nickname_removal;
+  const nicknameRule = nr && nr.enabled !== false ? nr : null;
   const cleaned = sourceRows.map((row) => {
     const values = { ...row.values };
     let nicknames = [];

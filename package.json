@@ -12,7 +12,8 @@
     "dev": "node --watch server.js",
     "dev:db": "node --env-file=.env --watch server.js",
     "migrate:mrn-prefix": "node --env-file=.env scripts/migrate-mrn-prefix.js",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "fix:catalog-names": "node scripts/fix-catalog-names.js"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1169.0",

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "specification": {
+    "id": "nctd-manifest-parser",
+    "name": "NCTD Manifest Parser",
+    "organization": "North County Transit District",
+    "version": "2.17.0",
+    "status": "production",
+    "target_runtime": "Node.js",
+    "updated": "2026-12-04",
+    "extends": {
+      "file": "nctd_manifest_parser_rules_v2.16.0.json",
+      "version": "2.16.0",
+      "merge_strategy": "deep_merge_by_key",
+      "rule": "All v2.16.0 rules remain active except CLIENT-NAME-NICKNAME-001, which is turned off: Client Name is processed as received."
+    },
+    "description": "v2.17.0 overlay: nicknames are no longer removed from Client Name. DURFEY,ANDREW (DREW) gives Last Name DURFEY and First Name ANDREW (DREW), and no 'Nickname:' note is added to Booking Notes. Repeated spaces are still collapsed. The two passengers of the catalog whose names had lost their nickname are corrected (CATALOG-NAME-FIX-001).",
+    "changelog": [
+      {
+        "version": "2.17.0",
+        "date": "2026-12-04",
+        "changes": [
+          "CLIENT-NAME-AS-RECEIVED-001: CLIENT-NAME-NICKNAME-001 (v2.8.1) is turned off. Client Name is processed as received: text between ( ), [ ], \" \" or “ ” stays in the name with its signs, and Booking Notes no longer gets 'Nickname: ...' (Majo, 2026-12-04).",
+          "Still applied to the name: split at the first comma into Last Name and First Name, repeated spaces collapsed and spaces around the comma trimmed (MATTHEWS,SCOTT  (MICHAEL) -> MATTHEWS / SCOTT (MICHAEL)), and -PCA / -COM on companion First Names.",
+          "SOURCE-SPECIAL-CHARS-001 keeps leaving Client Name out: ( ) and [ ] are only removed from addresses, cities and ZIP codes.",
+          "CLIENT-NAME-FORMAT-001 now checks the name as received: DOE,(JANE) is valid with First Name (JANE).",
+          "The processing step remove_client_name_nicknames is removed.",
+          "CATALOG-NAME-FIX-001: one-time correction of the catalog with scripts/fix-catalog-names.js. NCTD3168 becomes DURFEY / ANDREW (DREW), as it is in TOBI. NCTD85175 becomes MATTHEWS / SCOTT (MICHAEL); it is not in TOBI yet. Dry run by default; --apply writes a backup first.",
+          "AT-36 and AT-59 to AT-62 now expect the name as received. Added acceptance tests AT-101 to AT-103."
+        ]
+      }
+    ]
+  },
+  "field_rules": {
+    "client_name": {
+      "nickname_removal": {
+        "enabled": false,
+        "disabled_by": "CLIENT-NAME-AS-RECEIVED-001 (v2.17.0)"
+      },
+      "as_received": {
+        "rule_id": "CLIENT-NAME-AS-RECEIVED-001",
+        "rule": "Client Name is processed as received. Nicknames and the signs around them stay in the name.",
+        "still_applied": [
+          "Split at the first comma: Last Name before it, First Name after it.",
+          "Repeated spaces collapsed; spaces at the ends and around the comma trimmed.",
+          "Companion First Name ends with -PCA or -COM (PASSENGER-IDENTITY-002)."
+        ],
+        "examples": [
+          { "Client Name": "DURFEY,ANDREW (DREW)", "Last Name": "DURFEY", "First Name": "ANDREW (DREW)", "Booking Notes": "" },
+          { "Client Name": "MATTHEWS,SCOTT  (MICHAEL)", "Last Name": "MATTHEWS", "First Name": "SCOTT (MICHAEL)", "Booking Notes": "" },
+          { "Client Name": "DOE,JANE \"JJ\"", "Passenger Ty": "PCA", "Last Name": "DOE", "First Name": "JANE \"JJ\"-PCA" }
+        ],
+        "decided_by": "Majo, 2026-12-04"
+      }
+    }
+  },
+  "catalog_name_corrections": {
+    "rule_id": "CATALOG-NAME-FIX-001",
+    "purpose": "Passengers saved while CLIENT-NAME-NICKNAME-001 was on lost their nickname in the catalog. These are set to the names used from v2.17.0.",
+    "script": "node --env-file=<.env of the table> scripts/fix-catalog-names.js --table <CATALOG_TABLE> [--apply]",
+    "lookup": "By the prefixed key (NCTD3168) and, in a table not migrated to the prefix, by the key without it (3168).",
+    "write": "UpdateItem of firstName and lastName only if the item still holds the names that were read. Backup of the whole table in backups/ before the first write. Running it twice changes nothing.",
+    "not_found": "Nothing is written; the passenger enters the catalog with the new name the first time it is saved.",
+    "passengers": [
+      { "mrn": "NCTD3168", "Last Name": "DURFEY", "First Name": "ANDREW (DREW)", "note": "In TOBI as DURFEY, ANDREW (DREW) (Majo, 2026-12-04)." },
+      { "mrn": "NCTD85175", "Last Name": "MATTHEWS", "First Name": "SCOTT (MICHAEL)", "note": "Not in TOBI yet; name as received, spaces collapsed (Majo, 2026-12-04)." }
+    ],
+    "found_in": "Manifests received from 2026-10-23 to 2026-11-24: DURFEY,ANDREW (DREW) (Client ID 3168) and MATTHEWS,SCOTT  (MICHAEL) (Client ID 85175) are the only names with nicknames."
+  },
+  "processing_pipeline_patch": { "operation": "remove", "step": "remove_client_name_nicknames" },
+  "acceptance_tests_patch": [
+    { "id": "AT-36", "case": "Client Name MATTHEWS,SCOTT  (MICHAEL) (v2.17.0)", "expected": { "Last Name": "MATTHEWS", "First Name": "SCOTT (MICHAEL)", "Booking Notes": "no Nickname note" } },
+    { "id": "AT-59", "case": "Nickname between [ ], \" \" or “ ” (v2.17.0)", "expected": "Kept in the name with its signs; no Nickname note" },
+    { "id": "AT-60", "case": "Comments and Space Type LR fill Booking Notes (v2.17.0)", "expected": "<Comments>, Lift Required; no Nickname note" },
+    { "id": "AT-61", "case": "Client Name DOE,(JANE) (v2.17.0)", "expected": "Valid: Last Name DOE, First Name (JANE)" },
+    { "id": "AT-62", "case": "Apostrophe and unmatched delimiter (O'BRIEN,PAT / SMITH,ANN (ANNIE) (v2.17.0)", "expected": "O'BRIEN / PAT and SMITH / ANN (ANNIE), as received" },
+    { "id": "AT-101", "case": "DURFEY,ANDREW (DREW) (Client ID 3168)", "expected": "Last Name DURFEY, First Name ANDREW (DREW); the catalog keeps that name" },
+    { "id": "AT-102", "case": "Companion with a nickname: DOE,JANE \"JJ\" PCA", "expected": "First Name JANE \"JJ\"-PCA" },
+    { "id": "AT-103", "case": "fix-catalog-names on a table with NCTD3168 as ANDREW and without NCTD85175", "expected": "Dry run lists NCTD3168 ANDREW -> ANDREW (DREW) and NCTD85175 not found; apply changes only NCTD3168; a second run changes nothing" }
+  ],
+  "consistency_contract_patch": {
+    "acceptance_test_id_range": "AT-01..AT-103 with no gaps after applying v2.5.0 to v2.17.0"
+  },
+  "acceptance_test_suite": {
+    "rules_version": "2.17.0",
+    "embedded_acceptance_cases": "AT-01 to AT-103"
+  }
+}

@@ -108,4 +108,56 @@ async function migrateMrnPrefix({ client, commands, table, prefix, apply = false
   return report;
 }
 
-module.exports = { migrateMrnPrefix };
+
+/**
+ * v2.17.0 CATALOG-NAME-FIX-001: sets the First Name and Last Name of the
+ * passengers listed in the rules (catalog_name_corrections). A passenger is
+ * looked up by its prefixed key (NCTD3168) and, if the table was not migrated
+ * yet, by the key without prefix (3168). The update only happens if the item
+ * still holds the names that were read; running it twice changes nothing.
+ *
+ * @param {object} o
+ * @param {{ send: Function }} o.client DynamoDB DocumentClient
+ * @param {object} o.commands { ScanCommand, UpdateCommand }
+ * @param {string} o.table
+ * @param {{ mrn: string, 'Last Name': string, 'First Name': string }[]} o.corrections
+ * @param {string} [o.prefix] e.g. NCTD
+ * @param {boolean} [o.apply] false = dry run
+ * @param {Function} [o.beforeWrite] called with every scanned item before the first write (backup)
+ */
+async function fixCatalogNames({ client, commands, table, corrections, prefix = '', apply = false, beforeWrite = null }) {
+  const items = await scanAll(client, commands.ScanCommand, table);
+  const byKey = new Map(items.filter(isPassenger).map((i) => [i.mrn, i]));
+  const report = { scanned: items.length, toChange: [], changed: [], unchanged: [], notFound: [], failed: [] };
+  const plan = [];
+  for (const c of corrections) {
+    const key = keyOf(c.mrn);
+    const bare = prefix && key.startsWith(prefix.toUpperCase()) ? key.slice(prefix.length) : null;
+    const item = byKey.get(key) || (bare ? byKey.get(bare) : undefined);
+    const want = { firstName: c['First Name'], lastName: c['Last Name'] };
+    if (!item) { report.notFound.push({ mrn: key, want }); continue; }
+    const row = { mrn: item.mrn, from: { firstName: item.firstName, lastName: item.lastName }, to: want };
+    if (item.firstName === want.firstName && item.lastName === want.lastName) report.unchanged.push(row);
+    else { report.toChange.push(row); plan.push({ item, row }); }
+  }
+  if (!apply || !plan.length) return report;
+  if (beforeWrite) await beforeWrite(items);
+  for (const { item, row } of plan) {
+    try {
+      await client.send(new commands.UpdateCommand({
+        TableName: table,
+        Key: { mrn: item.mrn },
+        UpdateExpression: 'SET #f = :nf, #l = :nl',
+        ConditionExpression: 'attribute_exists(#k) AND #f = :of AND #l = :ol',
+        ExpressionAttributeNames: { '#k': 'mrn', '#f': 'firstName', '#l': 'lastName' },
+        ExpressionAttributeValues: { ':nf': row.to.firstName, ':nl': row.to.lastName, ':of': item.firstName, ':ol': item.lastName },
+      }));
+      report.changed.push(row);
+    } catch (err) {
+      report.failed.push({ ...row, error: err.name === 'ConditionalCheckFailedException' ? 'the passenger changed after it was read; run again' : err.message });
+    }
+  }
+  return report;
+}
+
+module.exports = { migrateMrnPrefix, fixCatalogNames };

@@ -13,7 +13,7 @@ const path = require('node:path');
 
 const RULES_DIR = path.join(__dirname, '..', 'config', 'rules');
 const RULES_FILE = process.env.RULES_FILE
-  || path.join(RULES_DIR, 'nctd_manifest_parser_rules_v2.16.0.json');
+  || path.join(RULES_DIR, 'nctd_manifest_parser_rules_v2.17.0.json');
 
 let cached = null;
 
@@ -56,8 +56,16 @@ const PATCHES = {
   destination_columns_patch(r, p) {
     for (const x of [].concat(p)) r.destination_columns = insertAfter(r.destination_columns, x.after, x.column, 'destination_columns');
   },
+  // { after, step } inserts a step; since v2.17.0 { operation: 'remove', step } takes one out
   processing_pipeline_patch(r, p) {
-    r.processing_pipeline = insertAfter(r.processing_pipeline, p.after, p.step, 'processing_pipeline');
+    for (const x of [].concat(p)) {
+      if (x.operation === 'remove') {
+        if (!r.processing_pipeline.includes(x.step)) throw new Error(`Rules overlay: processing_pipeline has no step ${x.step}`);
+        r.processing_pipeline = r.processing_pipeline.filter((s) => s !== x.step);
+      } else {
+        r.processing_pipeline = insertAfter(r.processing_pipeline, x.after, x.step, 'processing_pipeline');
+      }
+    }
   },
   validations_patch(r, p) { r.validations = upsertById(r.validations, p, 'validation_id'); },
   acceptance_tests_patch(r, p) { r.acceptance_tests = upsertById(r.acceptance_tests, p, 'id'); },
