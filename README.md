@@ -56,7 +56,7 @@ Cómo funciona:
 - **Contador de Leg ID V2 (v2.9.0, LEG-ID-V2-COUNTER-001):** el último número consecutivo guardado vive en la misma tabla (registro `#LEG_ID_V2_SEQ`, que nunca aparece como pasajero). "Iniciar en" se llena solo con el número siguiente. Si un rango se encima con números ya guardados, no se registra y la App pide reprocesar desde el número libre, para que TOBI nunca reciba un L repetido. Cada tabla lleva su propio contador.
 - Cada pasajero se escribe con una condición (`attribute_not_exists`): si el MRN ya existe, nunca se sobrescribe. Si otro proceso guardó el mismo pasajero mientras revisabas, la App lo avisa y pide volver a procesar.
 - **Importar un CSV:** carga un `NCTD_Passengers_<AAAAMMDD>_UPDTD.csv` a la tabla (se usa para la carga inicial). Aplica las migraciones; los MRN que ya están se conservan.
-- **Descargar respaldo:** exporta toda la tabla como CSV. La descarga "Pasajeros actualizado" de cada proceso también sigue.
+- **Descargar respaldo:** exporta toda la tabla como CSV. La página ya no muestra la descarga "Pasajeros actualizado" de cada proceso (4 de diciembre); la API la conserva.
 
 Tabla: llave de partición `mrn` (String, MRN solo con letras y números en mayúsculas, `82475PCA`); atributos `firstName`, `lastName`, `mrnNumber`, `telephone`, `addedAt`, `ord` y `source`. Capacidad aprovisionada, clase DynamoDB Standard: prod 10/10 y stage 5/5, dentro del nivel siempre gratuito de AWS (25 GB, 25 RCU y 25 WCU por región).
 
@@ -96,13 +96,14 @@ Los pasajeros guardados mientras se quitaban los apodos quedaron sin ellos en el
 
 ## Uso
 
-1. **Sección 1:** carga Viajes (`.xlsx` o `.csv`) y el catálogo de Pasajeros (`.csv`, el `NCTD_Passengers_<AAAAMMDD>_UPDTD.csv` del día anterior). Cada archivo se muestra en su datagrid.
+1. **Sección 1:** carga Viajes (`.xlsx` o `.csv`) y el catálogo de Pasajeros (`.csv`, el `NCTD_Passengers_<AAAAMMDD>_UPDTD.csv` del día anterior). Cada archivo se muestra en su datagrid. Arriba del datagrid de Pasajeros hay una barra de búsqueda que filtra mientras escribes por nombre, MRN o teléfono (sin importar mayúsculas ni acentos; en el teléfono se ignoran espacios y guiones) y dice cuántos pasajeros coinciden.
 2. Opcional: marca "Cambiar la fecha de los viajes", elige la nueva fecha y pulsa "Cambiar la fecha". Cambian Trip Date, Pickup Time, Dropoff Time, Pickup Date Only, Dropoff Date Only, Vendor ID y Leg ID (regla `trip_date_override`).
 3. Pulsa "Procesar la información".
 4. **Sección 2:** revisa el resumen y Output, busca por First Name, Last Name o Tobi MRN y descarga:
-   - `<Viajes>_TOBI.csv` (solo si no hay colisiones de ID ni emparejamientos ambiguos; si los hay, la exportación se bloquea)
-   - `NCTD_Passengers_<AAAAMMDD>_UPDTD.csv` (fecha del día de proceso, hora de la Ciudad de México)
-   - `<Viajes>_INVALID_TRIPS.csv` (solo si hay filas inválidas o con excepción)
+   - "Descargar archivo CSV para TOBI": `<Viajes>_TOBI.csv`, en verde (solo si no hay colisiones de ID ni emparejamientos ambiguos; si los hay, la exportación se bloquea)
+   - "Descargar Invalid Trips": `<Viajes>_INVALID_TRIPS.csv`, en rojo (solo si hay filas inválidas o con excepción)
+
+   En el resumen, la tarjeta de filas válidas se muestra en verde y la de filas inválidas en rojo, con los mismos colores del aviso "Listo para importar en TOBI" y de la exportación bloqueada. Desde el 4 de diciembre la página ya no ofrece "Descargar Pasajeros actualizado": el catálogo vive en DynamoDB y su copia se baja con "Descargar respaldo". La API conserva `GET /api/jobs/:jobId/pasajeros`.
 
 ## Estructura
 

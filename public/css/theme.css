@@ -144,6 +144,21 @@ a.secondary[role=button]:hover { background: rgba(1, 92, 171, .08); }
 .downloads { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
 .downloads a { margin: 0; font-size: .95rem; }
 .downloads .fname { display: block; font-size: .78rem; opacity: .8; }
+/* Output in green and Invalid Trips in red, the colors of the export status */
+.downloads a.dl-ok, .downloads a.dl-error { padding: .6rem 1rem; border-radius: 10px; font-weight: 600; text-decoration: none; }
+.downloads a.dl-ok { color: var(--app-ok); background: rgba(30, 123, 60, .08); border: 1px solid rgba(30, 123, 60, .45); }
+.downloads a.dl-ok:hover, .downloads a.dl-ok:focus-visible { background: rgba(30, 123, 60, .16); color: var(--app-ok); }
+.downloads a.dl-error { color: var(--app-error); background: rgba(180, 35, 24, .08); border: 1px solid rgba(180, 35, 24, .45); }
+.downloads a.dl-error:hover, .downloads a.dl-error:focus-visible { background: rgba(180, 35, 24, .16); color: var(--app-error); }
+/* summary cards: Valid rows in green, Invalid rows in red */
+.summary dl div.card-ok { border-color: rgba(30, 123, 60, .45); background: rgba(30, 123, 60, .06); }
+.summary dl div.card-ok dt, .summary dl div.card-ok dd { color: var(--app-ok); }
+.summary dl div.card-error { border-color: rgba(180, 35, 24, .45); background: rgba(180, 35, 24, .06); }
+.summary dl div.card-error dt, .summary dl div.card-error dd { color: var(--app-error); }
+/* search inside the Passengers grid */
+.grid-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; margin: 0 0 .5rem; }
+.grid-search input[type="search"] { margin: 0; width: 100%; }
+.grid-search-count { margin: 0; white-space: nowrap; color: var(--app-text-muted); align-self: center; }
 
 .search-row { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem; margin: 1rem 0 .75rem; align-items: start; }
 .search-row input, .search-row button { margin: 0; }

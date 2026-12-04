@@ -7,6 +7,8 @@
   const OUTPUT_COLUMNS = JSON.parse($('outputColumns').textContent);
   const FROZEN = ['Vendor ID', 'Leg ID'];
   const SEARCH_FIELDS = ['First Name', 'Last Name', 'Tobi MRN'];
+  // case- and accent-insensitive text for the searches
+  const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
   // v2.8.3 CATALOG-STORAGE-001: 'csv' (upload) or 'dynamodb' (catalog in the database)
   const CATALOG = JSON.parse($('catalogConfig').textContent);
   const DB = CATALOG.mode !== 'csv';
@@ -125,6 +127,7 @@
       frozen: Boolean(frozen && frozen.includes(c)),
     })));
     await grid.table.setData(rows);
+    if (grid === grids.pasajeros) resetPasajerosSearch();
   }
 
   async function clearGrid(grid) {
@@ -150,6 +153,38 @@
       }
     }, 150);
   });
+
+  // ---------- search in Passengers (master catalog) ----------
+  function updatePasajerosCount() {
+    const table = grids.pasajeros.table;
+    const total = table.getDataCount();
+    const shown = table.getDataCount('active');
+    $('pasajerosCount').textContent = total && shown !== total ? t('s1.pasajeros.search.count', { shown, total }) : '';
+  }
+
+  function applyPasajerosSearch() {
+    const table = grids.pasajeros.table;
+    const q = fold($('pasajerosSearch').value);
+    if (!q) table.clearFilter(true);
+    else {
+      const digits = q.replace(/\D/g, '');
+      table.setFilter((row) => Object.values(row).some((v) => {
+        const text = fold(v);
+        return text.includes(q) || (digits.length >= 3 && text.replace(/\D/g, '').includes(digits));
+      }));
+    }
+    updatePasajerosCount();
+  }
+
+  function resetPasajerosSearch() {
+    const input = $('pasajerosSearch');
+    input.value = '';
+    grids.pasajeros.table.clearFilter(true);
+    input.disabled = grids.pasajeros.table.getDataCount() === 0;
+    updatePasajerosCount();
+  }
+
+  $('pasajerosSearch').addEventListener('input', applyPasajerosSearch);
 
   // ---------- uploads ----------
   function renderFileInfo(kind) {
@@ -576,7 +611,6 @@
     renderExportStatus();
     renderCatalogSave();
     setDownload('dlOutput', job.downloads.output);
-    setDownload('dlPasajeros', job.downloads.pasajeros);
     setDownload('dlInvalid', job.downloads.invalid);
     $('downloads').hidden = false;
     ['searchInput', 'searchBtn', 'clearBtn'].forEach((id) => { $(id).disabled = false; });
@@ -649,6 +683,9 @@
         dd.append(small);
         div.className = 'wide';
       }
+      // valid rows in green and invalid rows in red, like the export status
+      if (key === 'summary.validRows') div.classList.add('card-ok');
+      if (key === 'summary.invalidRows') div.classList.add('card-error');
       div.append(dt, dd);
       dl.append(div);
     }
@@ -688,7 +725,6 @@
   }
 
   // ---------- search ----------
-  const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 
   function updateCount() {
     if (!state.job) return;

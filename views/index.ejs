@@ -86,6 +86,13 @@
           </div>
 <% } %>
           <p class="status" id="pasajerosStatus" role="status"></p>
+          <!-- search inside the Passengers (master catalog) grid -->
+          <div class="grid-search">
+            <label for="pasajerosSearch" class="visually-hidden" data-i18n="s1.pasajeros.search"><%= t('s1.pasajeros.search') %></label>
+            <input type="search" id="pasajerosSearch" autocomplete="off" disabled
+                   data-i18n-placeholder="s1.pasajeros.search.placeholder" placeholder="<%= t('s1.pasajeros.search.placeholder') %>" />
+            <small class="grid-search-count" id="pasajerosCount" aria-live="polite"></small>
+          </div>
           <div id="pasajerosGrid" class="grid-box"></div>
         </article>
       </div>
@@ -178,9 +185,8 @@
       </div>
 
       <div class="downloads" id="downloads" hidden>
-        <a id="dlOutput" class="secondary" role="button" href="#" download>⬇ <span data-i18n="s2.download.output"><%= t('s2.download.output') %></span> <small class="fname"></small></a>
-        <a id="dlPasajeros" class="secondary" role="button" href="#" download>⬇ <span data-i18n="s2.download.pasajeros"><%= t('s2.download.pasajeros') %></span> <small class="fname"></small></a>
-        <a id="dlInvalid" class="secondary" role="button" href="#" download hidden>⬇ <span data-i18n="s2.download.invalid"><%= t('s2.download.invalid') %></span> <small class="fname"></small></a>
+        <a id="dlOutput" class="dl-ok" role="button" href="#" download>⬇ <span data-i18n="s2.download.output"><%= t('s2.download.output') %></span> <small class="fname"></small></a>
+        <a id="dlInvalid" class="dl-error" role="button" href="#" download hidden>⬇ <span data-i18n="s2.download.invalid"><%= t('s2.download.invalid') %></span> <small class="fname"></small></a>
       </div>
 
       <form id="searchForm" class="search-row" role="search">
