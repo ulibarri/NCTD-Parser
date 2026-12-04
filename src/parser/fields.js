@@ -234,9 +234,22 @@ function extractPhones(comments, max = 2) {
 }
 
 /** Code that follows "GATE CODE" in Comments (separators : # - are dropped). */
-function gateCode(comments) {
-  const m = String(comments ?? '').match(/GATE\s*CODE\s*(?:IS\s*)?[:#-]?\s*#?\s*([A-Z0-9*]+)/i);
-  return m ? m[1] : '';
+const GATE_CODE_V1 = /GATE\s*CODE\s*(?:IS\s*)?[:#-]?\s*#?\s*([A-Z0-9*]+)/i;
+
+/**
+ * Pickup Gate Code from Comments. The code is kept as text, leading zeros
+ * included (GATE CODE 023 -> 023). Since v2.18.0 the patterns come from
+ * field_rules.pickup_gate_code.patterns (GATE-CODE-002: also GATE #0605);
+ * they are tried in order and the first match wins.
+ */
+function gateCode(comments, rule) {
+  const text = String(comments ?? '');
+  const patterns = rule && rule.patterns ? rule.patterns : [{ regex: GATE_CODE_V1.source, flags: 'i' }];
+  for (const p of patterns) {
+    const m = text.match(new RegExp(p.regex, p.flags || 'i'));
+    if (m && m[1] && (!p.code_must_contain_digit || /\d/.test(m[1]))) return m[1];
+  }
+  return '';
 }
 
 function joinUnique(values, delimiter) {

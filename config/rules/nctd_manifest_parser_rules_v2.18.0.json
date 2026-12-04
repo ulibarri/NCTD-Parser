@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "specification": {
+    "id": "nctd-manifest-parser",
+    "name": "NCTD Manifest Parser",
+    "organization": "North County Transit District",
+    "version": "2.18.0",
+    "status": "production",
+    "target_runtime": "Node.js",
+    "updated": "2026-12-04",
+    "extends": {
+      "file": "nctd_manifest_parser_rules_v2.17.0.json",
+      "version": "2.17.0",
+      "merge_strategy": "deep_merge_by_key",
+      "rule": "All v2.17.0 rules remain active. This version also reads gate codes written as GATE #0605."
+    },
+    "description": "v2.18.0 overlay: Pickup Gate Code is also taken from 'GATE #<code>', 'GATE: <code>', 'GATE NO. <code>' and 'GATE NUMBER <code>' in Comments (GATE #0605 -> 0605). The code is kept as text with its leading zeros (GATE CODE 023 -> 023).",
+    "changelog": [
+      {
+        "version": "2.18.0",
+        "date": "2026-12-04",
+        "changes": [
+          "GATE-CODE-002: besides 'GATE CODE <code>', Pickup Gate Code is taken from 'GATE #<code>', 'GATE: <code>', 'GATE NO. <code>' and 'GATE NUMBER <code>'. In this second form the code must have at least one digit, so 'GATE BY TRANSIT CENTER' or 'GATE OFF LONGHORN' give nothing. Example: 'GATE #0605 -GO THROUGH WILLOW RIDGE DR GATE OFF LONGHORN' -> 0605 (CFS 12.04.26, Leg ID 85826202612040600A; Majo, 2026-12-04).",
+          "The patterns are tried in order and the first match wins: 'GATE CODE' first, so 'SPACE 91 GATE CODE 2456 GATE BY TRANSIT CENTER' keeps 2456.",
+          "Leading zeros are kept: the code is text, never a number (GATE CODE 023 -> 023, GATE #0605 -> 0605). The Output CSV already wrote 023 for Leg ID 2121202612040715A; a program that opens the CSV as numbers (Excel, Numbers) shows 23.",
+          "The patterns now live in field_rules.pickup_gate_code.patterns.",
+          "Added acceptance tests AT-104 to AT-106."
+        ]
+      }
+    ]
+  },
+  "field_rules": {
+    "pickup_gate_code": {
+      "rule_id": "GATE-CODE-002",
+      "detect": "GATE CODE followed by a code; or GATE followed by #, :, NO. or NUMBER and a code with at least one digit.",
+      "patterns": [
+        {
+          "name": "gate_code",
+          "regex": "GATE\\s*CODE\\s*(?:IS\\s*)?[:#-]?\\s*#?\\s*([A-Z0-9*]+)",
+          "flags": "i",
+          "example": {
+            "Comments": "GATE CODE #7444",
+            "Pickup Gate Code": "7444"
+          }
+        },
+        {
+          "name": "gate_number",
+          "regex": "\\bGATE\\s*(?:#|NO\\.?\\s*#?|NUMBER\\s*#?|:)\\s*([A-Z0-9*]+)",
+          "flags": "i",
+          "code_must_contain_digit": true,
+          "example": {
+            "Comments": "GATE #0605 -GO THROUGH WILLOW RIDGE DR GATE OFF LONGHORN",
+            "Pickup Gate Code": "0605"
+          }
+        }
+      ],
+      "order": "First match wins, in the order of patterns.",
+      "value_type": "text: leading zeros are kept (023, 0605).",
+      "not_detected": [
+        "GATE BY TRANSIT CENTER",
+        "GATE OFF LONGHORN",
+        "THE SECURITY GATE",
+        "Gatehouse"
+      ],
+      "decided_by": "Majo, 2026-12-04"
+    }
+  },
+  "acceptance_tests_patch": [
+    {
+      "id": "AT-104",
+      "case": "Comments 'GATE #0605 -GO THROUGH WILLOW RIDGE DR GATE OFF LONGHORN' (Leg ID 85826202612040600A)",
+      "expected": "Pickup Gate Code 0605"
+    },
+    {
+      "id": "AT-105",
+      "case": "Comments 'GATE CODE 023' (Leg ID 2121202612040715A)",
+      "expected": "Pickup Gate Code 023 in the Output and in the CSV (text, leading zero kept)"
+    },
+    {
+      "id": "AT-106",
+      "case": "'GATE BY TRANSIT CENTER', 'GATE OFF LONGHORN', 'THE SECURITY GATE', 'SPACE 91 GATE CODE 2456 GATE BY TRANSIT CENTER', 'GATE: 12A', 'gate code 8888#'",
+      "expected": "empty, empty, empty, 2456, 12A, 8888"
+    }
+  ],
+  "consistency_contract_patch": {
+    "acceptance_test_id_range": "AT-01..AT-106 with no gaps after applying v2.5.0 to v2.18.0"
+  },
+  "acceptance_test_suite": {
+    "rules_version": "2.18.0",
+    "embedded_acceptance_cases": "AT-01 to AT-106"
+  }
+}

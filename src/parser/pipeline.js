@@ -478,7 +478,7 @@ function mapRow(l, vendorId, legId, rules, unknownSpaceTypes) {
     'Dropoff State': fr.dropoff_address.constant['Dropoff State'],
     'Dropoff Zip': F.collapse(v.DOZipcode),
     'Booking Fare': String(F.bookingFare(v.Amount)),
-    'Pickup Gate Code': F.gateCode(v.Comments),
+    'Pickup Gate Code': F.gateCode(v.Comments, fr.pickup_gate_code),
     'Primary Phone': phones[0] || fr.phones['Primary Phone'].default,
     'Secondary Phone': phones[1] || fr.phones['Secondary Phone'].default,
     'Tobi Tags': F.tobiTags(v, fr.tobi_tags),
